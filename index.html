@@ -200,7 +200,7 @@ footer p{max-width:62ch}
   .plaque h2{font-size:clamp(1.8rem,8vw,3.2rem)}
 }
 
-/* ---------- immersive mode (desktop-capable only; JS may skip .imm on mobile) ---------- */
+/* ---------- immersive mode (.imm desktop; .imm-m lighter vault walk on mobile/touch) ---------- */
 .imm .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;perspective:1000px;background:#020201;contain:strict}
 .imm .cam{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
 .imm .tunnel{display:block;position:absolute;inset:0;transform-style:preserve-3d;contain:layout style}
@@ -241,6 +241,28 @@ footer p{max-width:62ch}
   .imm .combo{justify-content:center}
   .imm .hint{display:none}
   :root{--D:min(46vh,78vw)}
+}
+/* Mobile lite immersive: smaller GPU layers, simpler walls, no will-change thrash */
+.imm-m .stage{perspective:780px;background:#050403}
+.imm-m .cam{will-change:auto}
+.imm-m .st{will-change:auto}
+.imm-m .facade{width:min(110vw,560px);height:min(110vw,560px);
+  background:linear-gradient(180deg,#1f1c16,#12100c);
+  -webkit-mask:radial-gradient(circle,transparent calc(var(--D)/2 - 1px),#000 calc(var(--D)/2));mask:radial-gradient(circle,transparent calc(var(--D)/2 - 1px),#000 calc(var(--D)/2))}
+.imm-m .endlight{width:min(720px,130vw);height:min(720px,130vw);opacity:.85}
+.imm-m .wl{background:linear-gradient(180deg,#2a2212,#120e08 55%,#1a150c)}
+.imm-m .fl{background:linear-gradient(90deg,#0a0805,#1a150c 50%,#0a0805)}
+.imm-m .cl{background:linear-gradient(90deg,#080705,#12100a 50%,#080705)}
+.imm-m .hint{display:flex;bottom:max(14px,env(safe-area-inset-bottom))}
+.imm-m .gauge{display:none}
+.imm-m .where{display:block;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom))}
+@media (max-aspect-ratio:1/1){
+  .imm-m .hero{grid-template-rows:auto var(--D) minmax(0,1fr);padding-top:58px;gap:8px}
+  .imm-m .hero h1{font-size:min(9.5vw,5.4vh)}
+  .imm-m .hero-side{gap:8px}
+  .imm-m .hero-side p{font-size:.82rem;line-height:1.35;max-width:36ch}
+  .imm-m .hint{display:flex}
+  :root{--D:min(42vh,72vw)}
 }
 @media (prefers-reduced-motion:reduce){.hint::after{animation:none}}
 </style>
@@ -476,15 +498,23 @@ footer p{max-width:62ch}
   var journey = $('#journey'), stage = $('#stage');
   if (!journey || !stage) return;
 
-  // Keep content readable: skip heavy 3D on reduced-motion, phones, touch-first, low-memory, Save-Data.
+  // Flat only when 3D is inappropriate or unsafe — not merely because the device is a phone.
   function shouldUseFlat(){
     try{
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+      if (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory > 0 && navigator.deviceMemory <= 2) return true;
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (c && (c.saveData || /2g/i.test(c.effectiveType || ''))) return true;
+    }catch(e){}
+    return false;
+  }
+
+  // Lighter vault walk for narrow / touch / modest memory — still immersive, not a flat column.
+  function shouldUseLiteImm(){
+    try{
       if (window.matchMedia('(max-width: 900px)').matches) return true;
       if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return true;
       if (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) return true;
-      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      if (c && (c.saveData || /2g/i.test(c.effectiveType || ''))) return true;
     }catch(e){}
     return false;
   }
@@ -500,6 +530,7 @@ footer p{max-width:62ch}
   function teardownImmersive(){
     try{
       root.classList.remove('imm');
+      root.classList.remove('imm-m');
       if (journey) journey.style.height = '';
       $$('.st, .hero, .hint, .gauge, .where, .facade, .doorwrap, #door, #dial, #wheel, #cam, #endlight').forEach(function(el){
         el.style.cssText = '';
@@ -514,11 +545,13 @@ footer p{max-width:62ch}
     revealOut();
   }
 
-  // Flat path: page stays a normal scrollable column (mobile / reduced motion / weak device).
+  // Flat path: reduced-motion / Save-Data / 2G / very low memory only.
   if (shouldUseFlat()){
     revealOut();
     return;
   }
+
+  var lite = shouldUseLiteImm();
 
   function boot(){
     var cam = $('#cam'), tunnel = $('#tunnel'), facade = $('#facade'), doorwrap = $('#doorwrap'), door = $('#door'),
@@ -530,8 +563,15 @@ footer p{max-width:62ch}
     }
 
     root.classList.add('imm');
+    if (lite) root.classList.add('imm-m');
 
-    var S = 1000, DOOR_U = 1.6, UNIT = .75;
+    // Desktop: denser corridor + GSAP scrub. Mobile lite: bigger segments, walls+floor only, native scroll.
+    var S = lite ? 1400 : 1000;
+    var DOOR_U = 1.6;
+    var UNIT = lite ? .55 : .75;
+    var ringCap = lite ? 9 : 22;
+    var cullFar = lite ? 2800 : 4600;
+    var surfaces = lite ? ['wl l','wl r','fl'] : ['wl l','wl r','fl','cl'];
     var clamp = function(v,a,b){return Math.max(a,Math.min(b,v))};
     var ease = function(t){return t*t*(3-2*t)};
     var seg = function(t,a,b){return clamp((t-a)/(b-a),0,1)};
@@ -547,11 +587,10 @@ footer p{max-width:62ch}
     });
     var TOTAL = u, LEN = z + 1400;
 
-    // Fewer corridor rings = fewer compositor layers (was full LEN; still covers the path).
     var segs = [];
-    var ringCount = Math.min(Math.ceil(LEN/S)+1, 22);
+    var ringCount = Math.min(Math.ceil(LEN/S)+1, ringCap);
     for (var i=0;i<ringCount;i++){
-      ['wl l','wl r','fl','cl'].forEach(function(c){
+      surfaces.forEach(function(c){
         var e = document.createElement('i'); e.className = c; tunnel.appendChild(e); segs.push({el:e, i:i, k:c});
       });
     }
@@ -566,11 +605,13 @@ footer p{max-width:62ch}
     });
 
     var vw, vh, tw, th, curU = 0, sway = {x:0,y:0}, lastCh = '', layoutTimer = 0, ticking = false;
+    var badFrames = 0;
 
     function layout(){
       vw = stage.clientWidth; vh = stage.clientHeight || window.innerHeight;
       if (!vw || !vh) return;
-      tw = Math.max(vw*1.3, 780); th = Math.max(vh*1.25, 620);
+      tw = Math.max(vw*(lite?1.12:1.3), lite?420:780);
+      th = Math.max(vh*(lite?1.12:1.25), lite?480:620);
       journey.style.height = Math.round(TOTAL*UNIT*vh + vh) + 'px';
       segs.forEach(function(s){
         var zc = -(s.i*S + S/2), t = 'translate(-50%,-50%) ';
@@ -582,9 +623,9 @@ footer p{max-width:62ch}
       });
       sts.forEach(function(s){
         var w = s.el.offsetWidth, h = s.el.offsetHeight || 1;
-        var fit = Math.min(1, (vh-120)/h);
-        var off = s.x * clamp((vw-w)/2 - 190, 0, 210);
-        s.el.style.transform = 'translate(-50%,-50%) translate3d('+off+'px,10px,'+(-s.z)+'px) rotate('+(vw>760?s.r:0)+'deg) scale('+fit+')';
+        var fit = Math.min(1, (vh-(lite?90:120))/h);
+        var off = lite ? 0 : s.x * clamp((vw-w)/2 - 190, 0, 210);
+        s.el.style.transform = 'translate(-50%,-50%) translate3d('+off+'px,10px,'+(-s.z)+'px) rotate('+(lite||vw<=760?0:s.r)+'deg) scale('+fit+')';
       });
       endlight.style.transform = 'translate(-50%,-50%) translateZ('+(-LEN)+'px)';
       render(curU);
@@ -602,6 +643,7 @@ footer p{max-width:62ch}
     }
 
     function render(uVal){
+      var t0 = lite ? (window.performance && performance.now ? performance.now() : 0) : 0;
       curU = uVal;
       var c = camAt(uVal), d = clamp(uVal/DOOR_U,0,1);
 
@@ -618,20 +660,25 @@ footer p{max-width:62ch}
       var ho = 1 - seg(d,.72,.95);
       hero.style.opacity = ho; hero.style.visibility = ho<=0 ? 'hidden' : 'visible';
       if (hint) hint.style.opacity = 1 - seg(d,.02,.12);
-      gauge.style.opacity = whereEl ? (whereEl.style.opacity = 1 - ho) : (1 - ho);
-      gauge.style.pointerEvents = ho > .5 ? 'none' : 'auto';
+      if (whereEl) whereEl.style.opacity = 1 - ho;
+      gauge.style.opacity = 1 - ho;
+      gauge.style.pointerEvents = (lite || ho > .5) ? 'none' : 'auto';
       var fo = 1 - seg(c,420,760);
       facade.style.opacity = fo; doorwrap.style.opacity = fo;
       facade.style.visibility = doorwrap.style.visibility = fo<=0 ? 'hidden' : 'visible';
 
-      var bob = Math.sin(c/170)*5;
-      cam.style.transform = 'rotateX('+(-sway.y*1.6)+'deg) rotateY('+(sway.x*2.6)+'deg) translate3d(0,'+bob+'px,'+c+'px)';
+      var bob = lite ? Math.sin(c/190)*3 : Math.sin(c/170)*5;
+      if (lite){
+        cam.style.transform = 'translate3d(0,'+bob+'px,'+c+'px)';
+      } else {
+        cam.style.transform = 'rotateX('+(-sway.y*1.6)+'deg) rotateY('+(sway.x*2.6)+'deg) translate3d(0,'+bob+'px,'+c+'px)';
+      }
 
       for (var i=0;i<segs.length;i++){
         var s = segs[i], dd = s.zc - c;
-        if (dd < -S || dd > 4600){ if (s.v!==0){ s.el.style.visibility='hidden'; s.v=0; } continue; }
+        if (dd < -S || dd > cullFar){ if (s.v!==0){ s.el.style.visibility='hidden'; s.v=0; } continue; }
         if (s.v!==1){ s.el.style.visibility='visible'; s.v=1; }
-        s.el.style.opacity = clamp(1-(dd-500)/3800, 0, 1).toFixed(3);
+        s.el.style.opacity = clamp(1-(dd-500)/(cullFar-800), 0, 1).toFixed(3);
       }
 
       var best = sts[0] || null, bestD = 1e9;
@@ -656,6 +703,16 @@ footer p{max-width:62ch}
           if (on && whereEl) whereEl.textContent = (i<10?'0':'')+i+' / '+k.name;
         });
       }
+
+      // Soft safety: if lite renders stay expensive, fall back to flat rather than crash the tab.
+      if (lite && t0){
+        var dt = (performance.now() - t0);
+        if (dt > 48) badFrames++; else badFrames = Math.max(0, badFrames - 1);
+        if (badFrames > 40){
+          try{ console.warn('Cofre: mobile-imm too heavy, falling back to flat'); }catch(e){}
+          teardownImmersive();
+        }
+      }
     }
 
     function scrollSpan(){ return Math.max(1, journey.offsetHeight - vh); }
@@ -670,7 +727,12 @@ footer p{max-width:62ch}
 
     function scheduleLayout(){
       clearTimeout(layoutTimer);
-      layoutTimer = setTimeout(function(){ try{ layout(); if (window.ScrollTrigger) ScrollTrigger.refresh(); }catch(e){ teardownImmersive(); } }, 80);
+      layoutTimer = setTimeout(function(){
+        try{
+          layout();
+          if (!lite && window.ScrollTrigger) ScrollTrigger.refresh();
+        }catch(e){ teardownImmersive(); }
+      }, 80);
     }
 
     layout();
@@ -680,30 +742,7 @@ footer p{max-width:62ch}
     // Never leave exit content stuck invisible.
     window.setTimeout(revealOut, 6000);
 
-    if (window.gsap && window.ScrollTrigger){
-      gsap.registerPlugin(ScrollTrigger);
-      var state = {u:0};
-      gsap.to(state,{u:TOTAL, ease:'none', onUpdate:function(){ render(state.u); },
-        scrollTrigger:{trigger:journey, start:'top top', end:'bottom bottom', scrub:0.6, invalidateOnRefresh:true}});
-      // fromTo avoids leaving elements at opacity 0 if tween is interrupted
-      gsap.fromTo('.hero h1, .hero-side > *',{y:30, opacity:0},{y:0, opacity:1, duration:.9, stagger:.08, ease:'power3.out', delay:.15, overwrite:'auto'});
-      gsap.fromTo(doorwrap,{scale:.9},{scale:1, duration:1.4, ease:'power3.out', overwrite:'auto'});
-      var sx = gsap.quickTo(sway,'x',{duration:.9, ease:'power2.out', onUpdate:function(){
-        if (!ticking){ ticking = true; requestAnimationFrame(function(){ ticking = false; render(curU); }); }
-      }});
-      var sy = gsap.quickTo(sway,'y',{duration:.9, ease:'power2.out'});
-      stage.addEventListener('pointermove',function(e){
-        if (e.pointerType==='touch') return;
-        if (!vw || !vh) return;
-        sx(e.clientX/vw*2-1); sy(e.clientY/vh*2-1);
-      }, {passive:true});
-      // Soft fade-in for exit — but keep a hard revealOut failsafe above
-      gsap.fromTo('.out section > *',{opacity:0, y:24},{opacity:1, y:0, duration:.7, stagger:.06, ease:'power2.out',
-        scrollTrigger:{trigger:'.out', start:'top 95%', once:true},
-        onComplete:revealOut
-      });
-      window.addEventListener('load',function(){ try{ ScrollTrigger.refresh(); }catch(e){} });
-    } else {
+    function bindNativeScroll(){
       var onScroll = function(){
         if (ticking) return;
         ticking = true;
@@ -716,6 +755,42 @@ footer p{max-width:62ch}
       onScroll();
       revealOut();
     }
+
+    // Mobile lite: avoid GSAP scrub (high compositor cost). Desktop: full scrub + sway.
+    if (lite){
+      bindNativeScroll();
+      if (window.gsap){
+        try{
+          gsap.fromTo('.hero h1, .hero-side > *',{y:18, opacity:0},{y:0, opacity:1, duration:.7, stagger:.06, ease:'power2.out', delay:.1, overwrite:'auto'});
+        }catch(e){}
+      }
+    } else if (window.gsap && window.ScrollTrigger){
+      gsap.registerPlugin(ScrollTrigger);
+      var state = {u:0};
+      gsap.to(state,{u:TOTAL, ease:'none', onUpdate:function(){ render(state.u); },
+        scrollTrigger:{trigger:journey, start:'top top', end:'bottom bottom', scrub:0.6, invalidateOnRefresh:true}});
+      gsap.fromTo('.hero h1, .hero-side > *',{y:30, opacity:0},{y:0, opacity:1, duration:.9, stagger:.08, ease:'power3.out', delay:.15, overwrite:'auto'});
+      gsap.fromTo(doorwrap,{scale:.9},{scale:1, duration:1.4, ease:'power3.out', overwrite:'auto'});
+      var sx = gsap.quickTo(sway,'x',{duration:.9, ease:'power2.out', onUpdate:function(){
+        if (!ticking){ ticking = true; requestAnimationFrame(function(){ ticking = false; render(curU); }); }
+      }});
+      var sy = gsap.quickTo(sway,'y',{duration:.9, ease:'power2.out'});
+      stage.addEventListener('pointermove',function(e){
+        if (e.pointerType==='touch') return;
+        if (!vw || !vh) return;
+        sx(e.clientX/vw*2-1); sy(e.clientY/vh*2-1);
+      }, {passive:true});
+      gsap.fromTo('.out section > *',{opacity:0, y:24},{opacity:1, y:0, duration:.7, stagger:.06, ease:'power2.out',
+        scrollTrigger:{trigger:'.out', start:'top 95%', once:true},
+        onComplete:revealOut
+      });
+      window.addEventListener('load',function(){ try{ ScrollTrigger.refresh(); }catch(e){} });
+    } else {
+      bindNativeScroll();
+    }
+
+    // Expose mode for verification / debugging
+    try{ root.setAttribute('data-cofre-mode', lite ? 'imm-m' : 'imm'); }catch(e){}
   }
 
   function start(){
@@ -726,11 +801,14 @@ footer p{max-width:62ch}
     }
   }
 
-  // Scripts are defer'd — wait until gsap is present or give up to flat scroll after a beat.
+  // Scripts are defer'd — wait until gsap is present or boot with native scroll after a beat.
   var tries = 0;
   (function waitLibs(){
     if (window.gsap && window.ScrollTrigger){ start(); return; }
-    if (++tries > 40){ // ~2s — still boot scroll fallback / or stay flat if boot fails
+    tries++;
+    // Lite can start without GSAP; desktop prefers waiting briefly for scrub.
+    if (lite && tries > 10){ start(); return; }
+    if (tries > 40){
       try{ start(); }catch(e){ teardownImmersive(); }
       return;
     }
