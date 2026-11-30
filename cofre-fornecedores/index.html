@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O Cofre dos Fornecedores</title>
+<meta name="description" content="E-book com fornecedores confiáveis, organizados por nicho, com acesso direto por botões clicáveis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a first-person walk into a bank vault. Scroll moves the camera along a 3D corridor of
+   deposit boxes; every piece of content is a physical object met on the way (statement, brass plaque,
+   drawers, typed dossier, access ticket). Without JS or with reduced motion it reads as a plain column. */
+:root{
+  color-scheme:dark;
+  --ink:#050403; --steel:#1b1813; --brass:#c9a54e; --brass-hi:#f0d88f; --brass-lo:#6e5519;
+  --paper:#ece2c8; --type:#1d1a14; --cream:#f1e9d6; --dim:#a39a84; --red:#b3261e;
+  --display:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --hand:"Caveat","Segoe Script",cursive;
+  --D:min(64vh,80vw,620px);
+  --brushed:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px),linear-gradient(135deg,#8a6b25,#e3c574 28%,#b08a34 52%,#f0d88f 74%,#8f6f22);
+  --metal:conic-gradient(from 25deg,#7d5f1a,#f0d88f 12%,#b08a34 24%,#5a430f 38%,#e3c574 52%,#8f6f22 66%,#f0d88f 80%,#6b5014 92%,#7d5f1a);
+}
+*{box-sizing:border-box}
+html{background:var(--ink)}
+body{margin:0;background:var(--ink);color:var(--cream);font-family:var(--sans);font-size:17px;line-height:1.55;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);font-weight:900;text-transform:uppercase;line-height:.92;letter-spacing:.005em;text-wrap:balance}
+h2{font-size:clamp(2.3rem,5.4vw,4rem)}
+:focus-visible{outline:2px solid var(--brass-hi);outline-offset:3px}
+.mono{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
+.ph{font-family:var(--mono);font-size:.78rem;border:1px dashed currentColor;padding:4px 8px;display:inline-block}
+
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 24px;text-decoration:none;cursor:pointer;border:0;border-radius:3px;
+  font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:1.25rem;letter-spacing:.05em;color:#17110a;
+  background:linear-gradient(180deg,#f0d88f,#c9a54e 52%,#a07c2b);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 0 #5a430f,0 14px 26px -12px #000;transition:transform .15s,box-shadow .15s}
+.cta:hover{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 0 #5a430f,0 8px 18px -10px #000}
+.cta.sm{min-height:44px;font-size:1.05rem;padding:0 16px}
+
+/* top bar */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(14px,3vw,32px);pointer-events:none}
+.topbar > *{pointer-events:auto}
+.brand{font-family:var(--display);font-weight:900;font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand i{width:24px;height:24px;border-radius:50%;background:var(--metal);display:grid;place-items:center;flex:none}
+.brand i::after{content:"";width:5px;height:10px;background:var(--ink);border-radius:3px 3px 1px 1px}
+
+/* ---------- stage (flat by default, 3D under .imm) ---------- */
+.stage{position:relative}
+.tunnel,.facade,.endlight,.gauge,.where,.hint{display:none}
+.hero{display:grid;gap:28px;padding:96px 20px 40px;justify-items:center;text-align:center}
+.hero h1{font-size:clamp(3rem,11vw,6rem);color:var(--cream)}
+.hero h1 b{color:var(--brass)}
+.hero-side{display:flex;flex-direction:column;gap:18px;align-items:center;max-width:44ch}
+.hero-side p{color:var(--dim)}
+.combo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.combo span{font-family:var(--mono);font-weight:600;font-size:1rem;padding:5px 9px;border:1px solid #3a3222;color:#5d5543;font-variant-numeric:tabular-nums}
+.combo span.on{background:var(--brass-hi);color:#17110a;border-color:var(--brass-hi)}
+.combo em{font-style:normal;color:var(--dim)} .combo em.open{color:var(--brass-hi)}
+
+/* door */
+.doorwrap{position:relative;width:var(--D);height:var(--D)}
+.ring{position:absolute;inset:-6%;border-radius:50%;background:var(--metal);-webkit-mask:radial-gradient(closest-side,transparent 88.5%,#000 89%);mask:radial-gradient(closest-side,transparent 88.5%,#000 89%)}
+.door{position:absolute;inset:0;border-radius:50%;background:var(--metal);transform-origin:0 50%;
+  box-shadow:inset 0 0 0 10px rgba(0,0,0,.3),inset 0 0 0 14px rgba(240,216,143,.35),inset 0 0 80px rgba(0,0,0,.6)}
+.door::before{content:"";position:absolute;inset:13%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a2d10,#120d06 72%);box-shadow:inset 0 0 0 2px rgba(240,216,143,.4),0 0 0 6px rgba(0,0,0,.3)}
+.bolts b{position:absolute;left:50%;top:50%;width:4.2%;aspect-ratio:1;margin:-2.1%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#8f6f22 60%,#3a2a08);box-shadow:0 2px 4px rgba(0,0,0,.6);transform:rotate(calc(var(--i)*30deg)) translateY(-1060%)}
+.wheel{position:absolute;inset:22%}
+.wheel svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+.dial{position:absolute;inset:39%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#c9a54e 40%,#6b5014);box-shadow:0 6px 14px rgba(0,0,0,.7),inset 0 0 0 3px rgba(0,0,0,.3)}
+.dial::before{content:"";position:absolute;inset:10%;border-radius:50%;background:repeating-conic-gradient(#17110a 0 1.2deg,transparent 1.2deg 12deg);-webkit-mask:radial-gradient(closest-side,transparent 68%,#000 70%);mask:radial-gradient(closest-side,transparent 68%,#000 70%)}
+.dial::after{content:"";position:absolute;left:50%;top:6%;width:8%;height:26%;margin-left:-4%;border-radius:3px;background:#17110a}
+
+/* stations */
+.st{width:min(680px,90vw);margin:72px auto;display:flex;flex-direction:column;gap:20px}
+.st > h2{color:var(--cream)}
+.st > h2 b{color:var(--brass)}
+.note{font-family:var(--hand);font-size:1.7rem;line-height:1.1;color:var(--brass-hi)}
+.sub{color:var(--dim);max-width:54ch}
+
+.receipt{align-self:center;width:min(400px,100%);background:#f4efe2;color:var(--type);font-family:var(--mono);font-size:.84rem;padding:26px 22px 40px;transform:rotate(-1.5deg);box-shadow:0 30px 60px -20px #000;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+.receipt h3{font-family:var(--mono);font-size:1rem;letter-spacing:.2em;text-align:center;font-weight:600;line-height:1.3}
+.receipt hr{border:0;border-top:1px dashed #6b6453;margin:12px 0}
+.receipt dl{display:grid;gap:9px}
+.receipt dl div{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+.receipt dd{font-weight:600;text-align:right;text-transform:uppercase}
+.receipt .tot{font-size:1rem;font-weight:600}
+.receipt .tot dd{color:var(--red)}
+
+.plaque{position:relative;background:var(--brushed);color:#1c1404;padding:clamp(34px,6vw,60px);box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.5),0 40px 70px -24px #000;display:flex;flex-direction:column;gap:18px;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.plaque::before,.plaque::after{content:"";position:absolute;left:12px;right:12px;height:12px;background:radial-gradient(circle at 6px 6px,#3a2a08 0 2px,#f0d88f 3px 5px,transparent 6px) left/12px 12px no-repeat,radial-gradient(circle at 6px 6px,#3a2a08 0 2px,#f0d88f 3px 5px,transparent 6px) right/12px 12px no-repeat}
+.plaque::before{top:12px}.plaque::after{bottom:12px}
+.plaque h2{font-size:clamp(2.4rem,6.2vw,4.6rem)}
+.plaque p{font-weight:500}
+.plaque .mono{opacity:.75}
+
+.cab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px;background:#0c0a06;box-shadow:0 40px 70px -24px #000;transform-style:preserve-3d}
+.drw{position:relative;aspect-ratio:1/.7;background:linear-gradient(180deg,#4a3b1a,#241c0c);box-shadow:inset 0 2px 0 #7a6230,inset 0 -10px 18px rgba(0,0,0,.5);padding:9px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--n)*70ms)}
+.drw span{font-family:var(--mono);font-size:.62rem;color:var(--brass);letter-spacing:.14em}
+.drw strong{background:var(--paper);color:var(--type);font-family:var(--mono);font-weight:600;font-size:clamp(.62rem,1.25vw,.8rem);padding:4px 6px;text-transform:uppercase;line-height:1.15;align-self:flex-start}
+.drw i{position:absolute;right:8px;top:8px;width:20px;height:20px;border-radius:50%;background:var(--metal);display:grid;place-items:center;transition:transform .5s .5s}
+.drw i::after{content:"";width:4px;height:8px;background:#17110a;border-radius:2px 2px 1px 1px}
+.here .drw{transform:translateZ(46px)} .here .drw i{transform:rotate(90deg)}
+
+.pdfrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:28px;align-items:center}
+.sheet{background:var(--paper);color:var(--type);font-family:var(--mono);font-size:.86rem;padding:28px 26px;box-shadow:0 34px 60px -22px #000;display:flex;flex-direction:column;gap:12px;position:relative}
+.sheet h3{font-size:2.1rem;line-height:.95}
+.sheet p{max-width:60ch}
+.sup{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #b9ae8f;padding-top:10px}
+.sup i{display:block;height:11px;background:var(--type);flex:1;max-width:var(--w)}
+.sup b{font-weight:600;font-size:.68rem;letter-spacing:.08em;background:var(--type);color:var(--paper);padding:6px 9px;white-space:nowrap}
+.notes{display:flex;flex-direction:column;gap:12px}
+.notes li{font-family:var(--hand);font-size:1.6rem;line-height:1.05;color:var(--brass-hi);padding-left:26px;position:relative}
+.notes li::before{content:"←";position:absolute;left:0}
+
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#0c0a06;padding:2px;box-shadow:0 40px 70px -24px #000}
+.steps li{background:linear-gradient(180deg,#2a251c,#17140f);padding:22px 18px;display:flex;flex-direction:column;gap:10px}
+.steps .n{width:58px;height:58px;border-radius:50%;background:var(--metal);display:grid;place-items:center;font-family:var(--display);font-weight:900;font-size:1.7rem;color:#17110a;box-shadow:inset 0 0 0 3px rgba(0,0,0,.3)}
+.steps h3{font-size:1.5rem;color:var(--cream)}
+.steps p{font-size:.94rem;color:var(--dim)}
+
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.two .sheet:nth-child(2){transform:rotate(1.6deg);margin-top:26px}
+.sheet li{padding-left:18px;position:relative}
+.sheet li::before{content:"·";position:absolute;left:4px;font-weight:600}
+.sheet ul{display:flex;flex-direction:column;gap:7px}
+.stamp{align-self:flex-start;font-family:var(--display);font-weight:900;font-size:1.5rem;letter-spacing:.08em;text-transform:uppercase;border:3px solid;padding:2px 10px 0;transform:rotate(-4deg);line-height:1.2}
+.stamp.ok{color:#2c5a2e}.stamp.no{color:var(--red)}
+.sheet .stamp.corner{position:absolute;right:18px;top:16px;font-size:1.05rem;border-width:2px;transform:rotate(6deg);color:var(--red)}
+
+.dos{width:min(520px,90vw)}
+.dos .sheet{padding:30px 28px 32px}
+.dos .yr{font-family:var(--display);font-weight:900;font-size:clamp(3.4rem,9vw,5.4rem);line-height:.82;color:var(--red)}
+.tab{position:absolute;top:-22px;left:22px;height:22px;padding:4px 12px 0;background:var(--paper);font-size:.64rem;letter-spacing:.14em}
+.photo{width:96px;height:118px;border:1px dashed var(--type);display:grid;place-items:center;text-align:center;font-size:.62rem;line-height:1.3;flex:none}
+.cover{display:flex;gap:18px;align-items:flex-end}
+
+.frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.frames div{aspect-ratio:4/5;border:10px solid transparent;border-image:var(--metal) 1;background:#0c0a06;display:grid;place-items:center;text-align:center;padding:10px;font-family:var(--mono);font-size:.68rem;color:var(--dim);line-height:1.4}
+
+.ticket{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);background:var(--paper);color:var(--type);box-shadow:0 0 120px -10px rgba(240,216,143,.45),0 40px 70px -24px #000}
+.ticket > div{padding:clamp(22px,4vw,34px);display:flex;flex-direction:column;gap:13px}
+.ticket > div + div{border-left:2px dashed #8f866d;align-items:flex-start}
+.ticket h3{font-size:clamp(2rem,4.4vw,2.6rem);overflow-wrap:anywhere}
+.ticket ul{font-family:var(--mono);font-size:.84rem;display:flex;flex-direction:column;gap:6px}
+.ticket li::before{content:"✓ ";font-weight:600}
+.ticket .cta{width:100%}
+.ticket small{font-size:.78rem;line-height:1.4}
+
+/* after the vault */
+.out{position:relative;z-index:2;background:var(--ink);border-top:1px solid #2a251c}
+.out section{width:min(760px,100% - 40px);margin:0 auto;padding:clamp(64px,9vw,110px) 0;display:flex;flex-direction:column;gap:26px}
+.faq{border-top:1px solid #2a251c}
+.faq details{border-bottom:1px solid #2a251c}
+.faq summary{list-style:none;cursor:pointer;padding:18px 0;display:flex;gap:16px;align-items:baseline;font-weight:600;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary span{font-family:var(--mono);font-size:.72rem;color:var(--brass);flex:none}
+.faq summary::after{content:"+";margin-left:auto;font-family:var(--mono);color:var(--brass);font-size:1.2rem}
+.faq details[open] summary::after{content:"–"}
+.faq details p{padding:0 0 20px 38px;color:var(--dim);max-width:62ch}
+.last{align-items:flex-start}
+.last h2{font-size:clamp(3rem,9vw,6.6rem)}
+.last h2 b{color:var(--brass)}
+footer{border-top:1px solid #2a251c;padding:28px 20px 44px;font-size:.82rem;color:var(--dim);display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between}
+footer p{max-width:62ch}
+
+@media (max-width:760px){
+  .brand span{display:none}
+  .pdfrow,.two,.ticket{grid-template-columns:minmax(0,1fr)}
+  .ticket > div + div{border-left:0;border-top:2px dashed #8f866d}
+  .two .sheet:nth-child(2){margin-top:0}
+  .cab{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .drw{aspect-ratio:1/.5}
+  .steps li{padding:14px 12px}.steps .n{width:42px;height:42px;font-size:1.25rem}.steps h3{font-size:1.15rem}.steps p{font-size:.8rem}
+  .frames div{border-width:6px;font-size:.58rem}
+  .notes li{font-size:1.35rem}
+}
+
+/* ---------- immersive mode ---------- */
+.imm .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;perspective:1000px;background:#020201}
+.imm .cam{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.imm .tunnel{display:block;position:absolute;inset:0;transform-style:preserve-3d}
+.imm .tunnel i,.imm .facade,.imm .endlight,.imm .doorwrap,.imm .st{position:absolute;left:50%;top:50%;margin:0}
+.imm .tunnel i{display:block;backface-visibility:visible}
+.wl{background:#0c0a06 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='150'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23463819'/%3E%3Cstop offset='1' stop-color='%23241c0c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='250' height='150' fill='%230c0a06'/%3E%3Crect x='3' y='3' width='244' height='144' fill='url(%23g)'/%3E%3Crect x='3' y='3' width='244' height='2' fill='%237a6230'/%3E%3Crect x='92' y='24' width='66' height='18' fill='%23c9a54e'/%3E%3Ccircle cx='125' cy='92' r='15' fill='%23c9a54e'/%3E%3Ccircle cx='125' cy='92' r='10' fill='%232a200c'/%3E%3Crect x='123' y='86' width='4' height='12' fill='%23c9a54e'/%3E%3C/svg%3E") center/250px 150px}
+.fl{background:linear-gradient(90deg,transparent 25%,rgba(201,165,78,.16) 50%,transparent 75%),repeating-linear-gradient(0deg,#000 0 3px,transparent 3px 250px),linear-gradient(90deg,#0d0b07,#211b10 50%,#0d0b07)}
+.cl{background:radial-gradient(ellipse 26% 9% at 50% 50%,#fff6d0,rgba(240,216,143,.35) 60%,transparent 100%),linear-gradient(90deg,#080705,#15120c 50%,#080705)}
+.imm .facade{display:block;width:340vmax;height:340vmax;transform:translate(-50%,-50%);
+  background:repeating-linear-gradient(90deg,rgba(0,0,0,.55) 0 3px,rgba(255,255,255,.035) 3px 4px,transparent 4px 220px),linear-gradient(180deg,#1f1c16,#12100c);
+  -webkit-mask:radial-gradient(circle,transparent calc(var(--D)/2 - 1px),#000 calc(var(--D)/2));mask:radial-gradient(circle,transparent calc(var(--D)/2 - 1px),#000 calc(var(--D)/2))}
+.imm .doorwrap{transform:translate(-50%,-50%) translateZ(-2px);transform-style:preserve-3d}
+.imm .endlight{display:block;width:2400px;height:2400px;border-radius:50%;background:radial-gradient(closest-side,#fff6d0,#f0d88f 22%,rgba(201,165,78,.5) 48%,transparent 72%)}
+.imm .st{will-change:opacity;visibility:hidden}
+.imm .hero{position:absolute;inset:0;z-index:5;padding:70px clamp(16px,3vw,40px) 24px;gap:0;text-align:left;justify-items:stretch;
+  grid-template-columns:minmax(0,1fr) var(--D) minmax(0,1fr);align-items:center;pointer-events:none}
+.imm .hero > *{pointer-events:auto}
+.imm .hero .doorslot{display:block}
+.imm .hero h1{font-size:calc(((100vw - var(--D))/2 - 70px)/6.7);padding-right:24px}
+.imm .hero-side{align-items:flex-start;padding-left:44px;max-width:none}
+.imm .combo{justify-content:flex-start}
+.imm .hint{display:flex;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:6;flex-direction:column;align-items:center;gap:8px;color:var(--dim)}
+.hint::after{content:"";width:1px;height:34px;background:linear-gradient(var(--brass-hi),transparent);animation:drip 1.6s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.imm .gauge{display:flex;position:absolute;right:clamp(14px,2vw,28px);top:50%;transform:translateY(-50%);z-index:6;flex-direction:column;gap:2px}
+.gauge button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:30px;font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:#6d6552;transition:color .3s}
+.gauge button::after{content:"";width:14px;height:1px;background:currentColor;transition:width .3s}
+.gauge button.on{color:var(--brass-hi)} .gauge button.on::after{width:34px;height:2px}
+.gauge button:focus-visible{outline:2px solid var(--brass-hi)}
+.imm .where{display:none;position:absolute;left:16px;bottom:14px;z-index:6;color:var(--brass-hi)}
+@media (max-width:1100px){.imm .gauge{display:none}.imm .where{display:block}}
+@media (max-aspect-ratio:1/1){
+  .imm .hero{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--D) minmax(0,1fr);text-align:center;padding-top:62px}
+  .imm .hero h1{font-size:min(10vw,6vh);padding:0;align-self:center}
+  .imm .hero-side{padding:0;align-items:center;align-self:center;gap:10px}
+  .imm .hero-side p{font-size:.88rem;line-height:1.4}
+  .imm .combo{justify-content:center}
+  .imm .hint{display:none}
+  :root{--D:min(46vh,78vw)}
+}
+@media (prefers-reduced-motion:reduce){.hint::after{animation:none}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#topo"><i aria-hidden="true"></i><span>O Cofre dos Fornecedores</span></a>
+  <a class="cta sm" href="#oferta" data-go="oferta">Quero meu acesso</a>
+</header>
+
+<main id="topo">
+<div class="journey" id="journey">
+<div class="stage" id="stage">
+
+  <!-- outside: copy laid over the vault front -->
+  <div class="hero" id="hero">
+    <h1>O Cofre dos Fornecedores <b>vai abrir.</b></h1>
+    <div class="doorslot" aria-hidden="true"></div>
+    <div class="hero-side">
+      <span class="mono" style="color:var(--brass)">Abertura · dezembro de 2026</span>
+      <p>Fornecedores confiáveis, organizados por nicho, com acesso direto por botões clicáveis. Para você começar a vender e comprar mais barato, sem perder tempo nem dinheiro procurando.</p>
+      <a class="cta" href="#oferta" data-go="oferta">Quero entrar no cofre</a>
+      <div class="combo mono" aria-hidden="true"><span>17</span><span>19</span><span>23</span><em id="status">trancado</em></div>
+    </div>
+  </div>
+  <div class="hint mono" aria-hidden="true">role para girar o disco</div>
+
+  <nav class="gauge" id="gauge" aria-label="Câmaras do cofre"></nav>
+  <div class="where mono" id="where" aria-hidden="true"></div>
+
+  <div class="cam" id="cam">
+    <div class="tunnel" id="tunnel" aria-hidden="true"></div>
+    <div class="endlight" id="endlight" aria-hidden="true"></div>
+    <div class="facade" id="facade" aria-hidden="true"></div>
+
+    <div class="doorwrap" id="doorwrap" role="img" aria-label="Porta redonda de cofre em latão">
+      <div class="ring"></div>
+      <div class="door" id="door">
+        <div class="bolts"><b style="--i:0"></b><b style="--i:1"></b><b style="--i:2"></b><b style="--i:3"></b><b style="--i:4"></b><b style="--i:5"></b><b style="--i:6"></b><b style="--i:7"></b><b style="--i:8"></b><b style="--i:9"></b><b style="--i:10"></b><b style="--i:11"></b></div>
+        <div class="wheel" id="wheel"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d88f"/><stop offset=".5" stop-color="#b08a34"/><stop offset="1" stop-color="#5a430f"/></linearGradient></defs><circle cx="100" cy="100" r="90" fill="none" stroke="url(#wg)" stroke-width="9"/><path d="M100 10v180M22 55l156 90M22 145l156-90" stroke="url(#wg)" stroke-width="9" stroke-linecap="round"/><g fill="#f0d88f"><circle cx="100" cy="10" r="9"/><circle cx="100" cy="190" r="9"/><circle cx="22" cy="55" r="9"/><circle cx="178" cy="145" r="9"/><circle cx="22" cy="145" r="9"/><circle cx="178" cy="55" r="9"/></g></svg></div>
+        <div class="dial" id="dial"></div>
+      </div>
+    </div>
+
+    <!-- 01 ANTECÂMARA -->
+    <section class="st" data-ch="Antecâmara">
+      <h2>Você já fez <b>essa conta.</b></h2>
+      <div class="receipt">
+        <h3>EXTRATO DO MÊS</h3>
+        <hr>
+        <dl>
+          <div><dt>Compra do mês ou restaurante</dt><dd>escolha um</dd></div>
+          <div><dt>Viagem</dt><dd>só de tempos em tempos</dd></div>
+          <div><dt>Fontes de renda</dt><dd>01 (um salário)</dd></div>
+          <div><dt>Renda extra</dt><dd>0,00</dd></div>
+        </dl>
+        <hr>
+        <dl class="tot"><div><dt>SALDO</dt><dd>contando moedas</dd></div></dl>
+      </div>
+      <p class="note">E quando você tentou vender: preço alto, lucro baixíssimo, nenhum fornecedor de confiança e curso que enrolava.</p>
+    </section>
+
+    <section class="st" data-ch="Antecâmara">
+      <div class="plaque">
+        <span class="mono">Gravado na entrada</span>
+        <h2>Não depender de um único emprego dá liberdade.</h2>
+        <p>Seja para ter uma renda extra, seja para finalmente sair dele.</p>
+        <span class="mono">Lucas Caldeira</span>
+      </div>
+    </section>
+
+    <!-- 02 GAVETAS -->
+    <section class="st" data-ch="Corredor das gavetas" id="dentro">
+      <h2>Cada gaveta, <b>um nicho.</b></h2>
+      <div class="cab">
+        <div class="drw" style="--n:0"><i></i><span>Nº 01</span><strong>Perfumes</strong></div>
+        <div class="drw" style="--n:1"><i></i><span>Nº 02</span><strong>Eletrônicos</strong></div>
+        <div class="drw" style="--n:2"><i></i><span>Nº 03</span><strong>Cosméticos e beleza</strong></div>
+        <div class="drw" style="--n:3"><i></i><span>Nº 04</span><strong>Suplementos</strong></div>
+        <div class="drw" style="--n:4"><i></i><span>Nº 05</span><strong>Pet</strong></div>
+        <div class="drw" style="--n:5"><i></i><span>Nº 06</span><strong>Casa e decoração</strong></div>
+        <div class="drw" style="--n:6"><i></i><span>Nº 07</span><strong>Roupa</strong></div>
+        <div class="drw" style="--n:7"><i></i><span>Nº 08</span><strong>Joia e semi-joia</strong></div>
+      </div>
+      <p class="sub">Entre outros nichos. Fornecedores nacionais e importados da China, todos no mesmo e-book.</p>
+    </section>
+
+    <section class="st" data-ch="Corredor das gavetas">
+      <h2>Dentro da gaveta, <b>um PDF.</b></h2>
+      <div class="pdfrow">
+        <div class="sheet" aria-label="Ilustração de uma página do e-book, com nomes cobertos">
+          <span class="mono">Nicho 01 · Perfumes</span>
+          <div class="sup"><i style="--w:150px"></i><b>ACESSAR FORNECEDOR ↗</b></div>
+          <div class="sup"><i style="--w:110px"></i><b>ACESSAR FORNECEDOR ↗</b></div>
+          <div class="sup"><i style="--w:170px"></i><b>ACESSAR FORNECEDOR ↗</b></div>
+          <span class="mono" style="opacity:.6">ilustração · nomes só no e-book</span>
+        </div>
+        <ul class="notes">
+          <li>um clique e você está falando com o fornecedor</li>
+          <li>separado por nicho, sem garimpar</li>
+          <li>Brasil e China na mesma lista</li>
+          <li>montado por quem vende na prática há anos</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 COMO ABRIR -->
+    <section class="st" data-ch="Como abrir">
+      <h2>Três giros <b>e a porta abre.</b></h2>
+      <ol class="steps">
+        <li><span class="n">1</span><h3>Abra o e-book</h3><p>PDF digital, no celular ou no computador.</p></li>
+        <li><span class="n">2</span><h3>Escolha o nicho</h3><p>Vá direto à gaveta do que você quer vender.</p></li>
+        <li><span class="n">3</span><h3>Clique e negocie</h3><p>O botão leva ao fornecedor. A venda é com você.</p></li>
+      </ol>
+    </section>
+
+    <!-- 04 ACESSO -->
+    <section class="st" data-ch="Controle de acesso">
+      <h2>O cofre não abre <b>para todo mundo.</b></h2>
+      <div class="two">
+        <div class="sheet">
+          <span class="stamp ok">Acesso autorizado</span>
+          <ul>
+            <li>Quer renda extra sem largar o que faz hoje.</li>
+            <li>É CLT e cansou de depender de um salário só.</li>
+            <li>Já tentou vender e travou em preço alto e lucro baixo.</li>
+            <li>Já revende e procura novos fornecedores.</li>
+          </ul>
+        </div>
+        <div class="sheet">
+          <span class="stamp no">Acesso negado</span>
+          <ul>
+            <li>Procura dinheiro fácil, sem esforço.</li>
+            <li>Quer a lista, mas não quer agir.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">O cofre abre a porta. Quem vende é você.</p>
+    </section>
+
+    <!-- 05 DOSSIÊ -->
+    <section class="st dos" data-ch="Arquivo: dossiê Lucas" data-x="-1" data-r="-2" id="quem-sou">
+      <div class="sheet"><span class="tab mono">Dossiê nº 001</span><span class="stamp corner">Quem sou eu</span>
+        <div class="cover"><div class="photo">[FOTO DO LUCAS]</div><div><span class="mono">Titular</span><h3>Lucas Caldeira</h3></div></div>
+        <p>Eu também achei que a vida tinha um roteiro pronto: escolher uma profissão, estudar, me formar, trabalhar por décadas e me aposentar no final. Parecia o único caminho possível.</p></div>
+    </section>
+    <section class="st dos" data-ch="Arquivo: dossiê Lucas" data-gap="950" data-x="1" data-r="1.5">
+      <div class="sheet"><span class="yr">2017</span><h3>A primeira porta que eu deixei passar</h3>
+        <p>Conheci o mercado digital bem no início, quando os e-books começavam a ganhar força. Eu vi, mas não dei atenção. Hoje sei que era uma oportunidade batendo na minha porta.</p></div>
+    </section>
+    <section class="st dos" data-ch="Arquivo: dossiê Lucas" data-gap="950" data-x="-1" data-r="-1">
+      <div class="sheet"><span class="yr">2019–21</span><h3>A virada de chave, e as frustrações</h3>
+        <p>Descobri o dropshipping. Vendi como afiliado e depois com loja própria. Sem ninguém para orientar, comprei cursos que enrolavam e repetiam o óbvio. Em vez de desistir, aprendi tráfego pago, copy e vídeo.</p></div>
+    </section>
+    <section class="st dos" data-ch="Arquivo: dossiê Lucas" data-gap="950" data-x="1" data-r="2">
+      <div class="sheet"><span class="yr">2023</span><h3>A decisão mais arriscada, e a queda</h3>
+        <p>Larguei o emprego para empreender. Entrei numa sociedade errada, não tive retorno, perdi tudo e fiquei desempregado por um bom tempo.</p></div>
+    </section>
+    <section class="st dos" data-ch="Arquivo: dossiê Lucas" data-gap="950" data-x="-1" data-r="-1.5">
+      <div class="sheet"><span class="yr">4 meses</span><h3>O fundo do poço que virou escola</h3>
+        <p>Fui ser motorista de Uber. Conversando com todo tipo de pessoa, aprendi a ler cada perfil e a me comunicar para vender. Foi no banco do motorista que comecei a vender perfumes para os passageiros.</p></div>
+    </section>
+    <section class="st dos" data-ch="Arquivo: dossiê Lucas" data-gap="950" data-x="1" data-r="1">
+      <div class="sheet"><span class="yr">Hoje</span><h3>A reconstrução</h3>
+        <p>Voltei para a construção civil e me especializei em vendas e corretagem de alto padrão. E nunca parei de vender produtos: importando, buscando pessoalmente e trabalhando com fornecedores nacionais.</p></div>
+    </section>
+    <section class="st" data-ch="Arquivo: dossiê Lucas" data-gap="1300">
+      <div class="plaque">
+        <span class="mono">Por que eu estou aqui</span>
+        <h2>Eu comecei sem ninguém. Você não vai precisar.</h2>
+        <p>Errei, paguei caro e aprendi na prática o que os cursos não ensinavam. Quero te entregar o caminho que eu gostaria de ter tido, sem enrolação e sem teoria vazia.</p>
+      </div>
+    </section>
+
+    <!-- 06 CÂMARA CENTRAL -->
+    <section class="st" data-ch="Câmara central">
+      <h2>Quem já <b>abriu.</b></h2>
+      <div class="frames"><div>[DEPOIMENTO 1<br>vídeo ou foto a enviar]</div><div>[DEPOIMENTO 2<br>vídeo ou foto a enviar]</div><div>[DEPOIMENTO 3<br>vídeo ou foto a enviar]</div></div>
+    </section>
+
+    <section class="st" data-ch="Câmara central" id="oferta" data-name="oferta">
+      <h2>A chave está <b>na sua mão.</b></h2>
+      <div class="ticket">
+        <div>
+          <span class="mono">Bilhete de acesso · abertura dez/2026</span>
+          <h3>O Cofre dos Fornecedores</h3>
+          <ul><li>E-book em PDF ilustrado</li><li>Fornecedores organizados por nicho</li><li>Nacionais e importados da China</li><li>Botão clicável para cada fornecedor</li></ul>
+          <span class="ph">[BÔNUS A CONFIRMAR: La Fonte Paraguaia]</span>
+        </div>
+        <div>
+          <span class="ph">de [PREÇO CHEIO]</span>
+          <span class="ph" style="font-size:1.05rem;font-weight:600">[PREÇO DE LANÇAMENTO]</span>
+          <span class="ph">[PARCELAMENTO]</span>
+          <a class="cta" href="#oferta" data-checkout>Quero meu acesso</a>
+          <small><strong>7 dias de garantia.</strong> Não era o que você esperava? Peça o reembolso dentro do prazo. Pagamento pela Kiwify.</small>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</div>
+
+<div class="out">
+  <section id="faq">
+    <span class="mono" style="color:var(--brass)">Perguntas na saída</span>
+    <h2>Antes de girar a chave</h2>
+    <div class="faq">
+      <details><summary><span>01</span>Os fornecedores são confiáveis ou é golpe?</summary><p>A lista foi montada por quem compra, importa e revende produtos na prática há anos. Mesmo assim, o cuidado de sempre vale: converse com o fornecedor, confirme as condições e comece com um pedido pequeno antes de aumentar.</p></details>
+      <details><summary><span>02</span>Serve para quem está começando do zero?</summary><p>Sim. O e-book foi pensado tanto para quem nunca vendeu quanto para quem já tentou sozinho e não achou fornecedor com preço que deixasse margem.</p></details>
+      <details><summary><span>03</span>Como eu recebo o e-book?</summary><p>É um PDF digital. Depois da confirmação do pagamento, o acesso é liberado pela Kiwify.</p></details>
+      <details><summary><span>04</span>Preciso de muito dinheiro para estoque?</summary><p>Quanto comprar é decisão sua. O e-book mostra onde comprar; o tamanho do primeiro pedido você combina direto com cada fornecedor.</p></details>
+      <details><summary><span>05</span>Já tentei vender e não deu certo. O que muda?</summary><p>Muda o ponto de partida. Em vez de gastar semanas procurando onde comprar e em quem confiar, você começa com a lista pronta. O trabalho de vender continua sendo seu, e este e-book não promete dinheiro fácil.</p></details>
+    </div>
+  </section>
+  <section class="last">
+    <h2>Eu comecei sem ninguém. <b>Você não vai precisar.</b></h2>
+    <a class="cta" href="#oferta" data-go="oferta">Quero entrar no cofre</a>
+  </section>
+  <footer>
+    <p>Este material não garante ganhos financeiros. Resultados dependem do seu trabalho, da sua negociação com cada fornecedor e do mercado em que você atua.</p>
+    <p>Lucas Caldeira · Instagram <a href="https://www.instagram.com/lucascaldeira.br">@lucascaldeira.br</a> · TikTok <a href="https://www.tiktok.com/@lukscaldeira">@lukscaldeira</a></p>
+  </footer>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+(function(){
+  var $ = function(s,r){return (r||document).querySelector(s)};
+  var $$ = function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; // stays a plain readable column
+  var root = document.documentElement, journey = $('#journey'), stage = $('#stage'), cam = $('#cam'),
+      tunnel = $('#tunnel'), facade = $('#facade'), doorwrap = $('#doorwrap'), door = $('#door'),
+      dial = $('#dial'), wheel = $('#wheel'), hero = $('#hero'), hint = $('.hint'), endlight = $('#endlight'),
+      statusEl = $('#status'), slots = $$('.combo span'), whereEl = $('#where'), gauge = $('#gauge');
+  root.classList.add('imm');
+
+  var P = 1000, S = 1000, DOOR_U = 1.6, UNIT = .75;
+  var clamp = function(v,a,b){return Math.max(a,Math.min(b,v))};
+  var ease = function(t){return t*t*(3-2*t)};
+  var seg = function(t,a,b){return clamp((t-a)/(b-a),0,1)};
+
+  // stations: depth, scroll stops
+  var sts = $$('.st').map(function(el){ return {el:el, gap:+(el.dataset.gap||1600), x:+(el.dataset.x||0), r:+(el.dataset.r||0), ch:el.dataset.ch, name:el.dataset.name}; });
+  var z = 0, u = DOOR_U, pts = [[0,0],[DOOR_U,0]];
+  sts.forEach(function(s){
+    z += s.gap; s.z = z;
+    u += s.gap/1600; pts.push([u, z-70]);
+    s.u = u + .3; u += .65; pts.push([u, z+50]);
+  });
+  var TOTAL = u, LEN = z + 1400;
+
+  // corridor segments
+  var segs = [];
+  for (var i=0;i<Math.ceil(LEN/S)+1;i++){
+    ['wl l','wl r','fl','cl'].forEach(function(c){
+      var e = document.createElement('i'); e.className = c; tunnel.appendChild(e); segs.push({el:e, i:i, k:c});
+    });
+  }
+
+  // gauge (one entry per chamber)
+  var chambers = [{name:'Porta', u:0}];
+  sts.forEach(function(s){ if (chambers[chambers.length-1].name !== s.ch) chambers.push({name:s.ch, u:s.u}); });
+  chambers.forEach(function(c,i){
+    var b = document.createElement('button'); b.type = 'button';
+    b.textContent = (i<10?'0':'')+i+' '+c.name; b.addEventListener('click',function(){ goU(c.u); });
+    gauge.appendChild(b); c.btn = b;
+  });
+
+  var vw, vh, tw, th;
+  function layout(){
+    vw = stage.clientWidth; vh = stage.clientHeight;
+    tw = Math.max(vw*1.3, 780); th = Math.max(vh*1.25, 620);
+    journey.style.height = Math.round(TOTAL*UNIT*vh + vh) + 'px';
+    segs.forEach(function(s){
+      var zc = -(s.i*S + S/2), t = 'translate(-50%,-50%) ';
+      if (s.k==='wl l'){ s.el.style.width=S+'px'; s.el.style.height=th+'px'; t+='translate3d('+(-tw/2)+'px,0,'+zc+'px) rotateY(90deg)'; }
+      else if (s.k==='wl r'){ s.el.style.width=S+'px'; s.el.style.height=th+'px'; t+='translate3d('+(tw/2)+'px,0,'+zc+'px) rotateY(-90deg)'; }
+      else if (s.k==='fl'){ s.el.style.width=tw+'px'; s.el.style.height=S+'px'; t+='translate3d(0,'+(th/2)+'px,'+zc+'px) rotateX(90deg)'; }
+      else { s.el.style.width=tw+'px'; s.el.style.height=S+'px'; t+='translate3d(0,'+(-th/2)+'px,'+zc+'px) rotateX(-90deg)'; }
+      s.el.style.transform = t; s.zc = -zc;
+    });
+    sts.forEach(function(s){
+      var w = s.el.offsetWidth, h = s.el.offsetHeight;
+      var fit = Math.min(1, (vh-120)/h);
+      var off = s.x * clamp((vw-w)/2 - 190, 0, 210);
+      s.el.style.transform = 'translate(-50%,-50%) translate3d('+off+'px,10px,'+(-s.z)+'px) rotate('+(vw>760?s.r:0)+'deg) scale('+fit+')';
+    });
+    endlight.style.transform = 'translate(-50%,-50%) translateZ('+(-LEN)+'px)';
+    render(curU);
+  }
+
+  function camAt(u){
+    for (var i=1;i<pts.length;i++){
+      if (u <= pts[i][0]){
+        var a = pts[i-1], b = pts[i], t = (u-a[0])/((b[0]-a[0])||1);
+        if (i%2===0) t = ease(t); // travel legs ease, stops drift
+        return a[1] + (b[1]-a[1])*t;
+      }
+    }
+    return pts[pts.length-1][1];
+  }
+
+  var curU = 0, sway = {x:0,y:0}, lastCh = '';
+  function render(u){
+    curU = u;
+    var c = camAt(u), d = clamp(u/DOOR_U,0,1);
+
+    // door: dial through the combination, wheel releases, door swings in
+    var rot = d<.2 ? -215*ease(d/.2) : d<.4 ? -215+345*ease((d-.2)/.2) : -(-130)+(-205)*ease(seg(d,.4,.6));
+    dial.style.transform = 'rotate('+rot+'deg)';
+    wheel.style.transform = 'rotate('+(-180*ease(seg(d,.58,.74)))+'deg)';
+    door.style.transform = 'rotateY('+(104*ease(seg(d,.7,1)))+'deg)';
+    slots[0].classList.toggle('on', d>=.2); slots[1].classList.toggle('on', d>=.4); slots[2].classList.toggle('on', d>=.6);
+    var open = d>=.7; statusEl.textContent = open ? 'aberto' : 'trancado'; statusEl.classList.toggle('open', open);
+    var ho = 1 - seg(d,.72,.95);
+    hero.style.opacity = ho; hero.style.visibility = ho<=0 ? 'hidden' : 'visible';
+    hint.style.opacity = 1 - seg(d,.02,.12);
+    gauge.style.opacity = whereEl.style.opacity = 1 - ho; gauge.style.pointerEvents = ho > .5 ? 'none' : 'auto';
+    var fo = 1 - seg(c,420,760);
+    facade.style.opacity = fo; doorwrap.style.opacity = fo;
+    facade.style.visibility = doorwrap.style.visibility = fo<=0 ? 'hidden' : 'visible';
+
+    // camera
+    var bob = Math.sin(c/170)*5;
+    cam.style.transform = 'rotateX('+(-sway.y*1.6)+'deg) rotateY('+(sway.x*2.6)+'deg) translate3d(0,'+bob+'px,'+c+'px)';
+
+    // corridor with distance fog
+    for (var i=0;i<segs.length;i++){
+      var s = segs[i], dd = s.zc - c;
+      if (dd < -S || dd > 4600){ if (s.v!==0){ s.el.style.visibility='hidden'; s.v=0; } continue; }
+      if (s.v!==1){ s.el.style.visibility='visible'; s.v=1; }
+      s.el.style.opacity = clamp(1-(dd-500)/3800, 0, 1).toFixed(3);
+    }
+
+    // objects
+    var best = null, bestD = 1e9;
+    for (var j=0;j<sts.length;j++){
+      var st = sts[j], ds = st.z - c;
+      var o = ds > 0 ? 1 - seg(ds,450,1500) : 1 - seg(-ds,90,330);
+      if (o <= 0){ if (st.v!==0){ st.el.style.visibility='hidden'; st.v=0; st.el.classList.remove('here'); } }
+      else {
+        if (st.v!==1){ st.el.style.visibility='visible'; st.v=1; }
+        st.el.style.opacity = o.toFixed(3);
+        st.el.style.pointerEvents = Math.abs(ds) < 260 ? 'auto' : 'none';
+        st.el.classList.toggle('here', ds < 420);
+      }
+      var m = Math.abs(ds-150); if (m < bestD){ bestD = m; best = st; }
+    }
+    var ch = c < 500 ? 'Porta' : best.ch;
+    if (ch !== lastCh){
+      lastCh = ch;
+      chambers.forEach(function(k,i){ var on = k.name===ch; k.btn.classList.toggle('on',on); if (on) whereEl.textContent = (i<10?'0':'')+i+' / '+k.name; });
+    }
+  }
+
+  function scrollSpan(){ return journey.offsetHeight - vh; }
+  function goU(u){ window.scrollTo({top: journey.offsetTop + (u/TOTAL)*scrollSpan(), behavior:'smooth'}); }
+  $$('[data-go]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      var t = sts.filter(function(s){return s.name===a.dataset.go})[0];
+      if (t){ e.preventDefault(); goU(t.u); }
+    });
+  });
+
+  layout();
+  window.addEventListener('resize', layout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+
+  if (window.gsap && window.ScrollTrigger){
+    gsap.registerPlugin(ScrollTrigger);
+    // scroll drives one value; GSAP smooths it and render() places the whole world
+    var state = {u:0};
+    gsap.to(state,{u:TOTAL, ease:'none', onUpdate:function(){ render(state.u); },
+      scrollTrigger:{trigger:journey, start:'top top', end:'bottom bottom', scrub:.9, invalidateOnRefresh:true}});
+    // arrival
+    gsap.from('.hero h1, .hero-side > *',{y:30, opacity:0, duration:.9, stagger:.08, ease:'power3.out', delay:.15});
+    gsap.from(doorwrap,{scale:.9, duration:1.4, ease:'power3.out'});
+    // head movement follows the pointer
+    var sx = gsap.quickTo(sway,'x',{duration:.9, ease:'power2.out', onUpdate:function(){ render(curU); }});
+    var sy = gsap.quickTo(sway,'y',{duration:.9, ease:'power2.out'});
+    stage.addEventListener('pointermove',function(e){ if (e.pointerType==='touch') return; sx(e.clientX/vw*2-1); sy(e.clientY/vh*2-1); });
+    // way out
+    gsap.set('.out section > *',{opacity:0, y:36});
+    ScrollTrigger.batch('.out section > *',{start:'top 92%', once:true, onEnter:function(els){ gsap.to(els,{opacity:1, y:0, duration:.8, stagger:.08, ease:'power3.out'}); }});
+    window.addEventListener('load',function(){ ScrollTrigger.refresh(); });
+  } else {
+    var onScroll = function(){ render(clamp((window.scrollY - journey.offsetTop)/scrollSpan(),0,1)*TOTAL); };
+    window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+  }
+})();
+</script>
+</body>
+</html>
