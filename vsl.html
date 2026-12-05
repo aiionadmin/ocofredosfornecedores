@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-SWN76J6F');</script>
+<!-- End Google Tag Manager -->
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O Cofre dos Fornecedores · Assista antes de entrar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="funil.css">
+<style>
+.player{position:relative;width:100%;aspect-ratio:16/9;background:#000;box-shadow:0 0 0 10px #0c0a06,0 0 0 12px var(--brass-lo),0 50px 80px -30px #000;overflow:hidden}
+.player video{width:100%;height:100%;display:block;object-fit:contain;background:#000;cursor:pointer}
+.play{position:absolute;inset:0;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(5,4,3,.72);color:var(--cream)}
+.play i{width:96px;height:96px;border-radius:50%;background:var(--metal);display:grid;place-items:center;box-shadow:0 10px 30px #000}
+.play i::after{content:"";margin-left:8px;border-left:30px solid #17110a;border-top:19px solid transparent;border-bottom:19px solid transparent}
+.bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12);pointer-events:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brass-lo),var(--brass-hi))}
+.reveal{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+</style>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-SWN76J6F"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+<header class="topbar"><a class="brand" href="index.html"><i aria-hidden="true"></i><span>O Cofre dos Fornecedores</span></a><span class="mono brass-t">Abertura · dez/2026</span></header>
+
+<main class="wrap center">
+  <span class="mono brass-t">Assista antes de entrar</span>
+  <h1>O Cofre dos Fornecedores <b>vai abrir.</b></h1>
+  <p class="dim" style="max-width:52ch">Neste vídeo eu mostro o que está guardado lá dentro e para quem ele foi feito.</p>
+
+  <div class="player">
+    <!-- Troque o src pelo arquivo ou URL real da VSL. Sem "controls" de propósito: o visitante não pula para o final. -->
+    <video id="vsl" playsinline preload="metadata" poster="">
+      <source src="video/vsl.mp4" type="video/mp4">
+    </video>
+    <button class="play" id="play" type="button"><i aria-hidden="true"></i><span class="mono">Clique para assistir com som</span></button>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+  </div>
+
+  <!-- Aparece aos 3min52 de vídeo -->
+  <div class="reveal" id="reveal" hidden>
+    <a class="cta" id="buy" href="#">Quero entrar no cofre</a>
+    <span class="mono dim">E-book em PDF · 7 dias de garantia · pagamento pela Kiwify</span>
+  </div>
+</main>
+
+<footer><p>Este material não garante ganhos financeiros. Resultados dependem do seu trabalho, da sua negociação com cada fornecedor e do mercado em que você atua.</p></footer>
+
+<script>
+(function(){
+  // ---------- CONFIGURAÇÃO ----------
+  var CONFIG = {
+    checkout: 'https://pay.kiwify.com.br/SEU-LINK', // link do checkout da Kiwify
+    revealAt: 3*60 + 52,                            // segundo em que o botão aparece (3min52)
+    redirectOnEnd: true,                            // manda para o checkout quando o vídeo termina
+    storageKey: 'cofre_vsl_liberado'                // quem já chegou no botão vê o botão ao voltar
+  };
+  // ----------------------------------
+  var v = document.getElementById('vsl'), play = document.getElementById('play'),
+      bar = document.getElementById('bar'), box = document.getElementById('reveal'), buy = document.getElementById('buy');
+  buy.href = CONFIG.checkout;
+
+  function reveal(){
+    if (!box.hidden) return;
+    box.hidden = false;
+    try { localStorage.setItem(CONFIG.storageKey, '1'); } catch(e){}
+  }
+  try { if (localStorage.getItem(CONFIG.storageKey) === '1') reveal(); } catch(e){}
+
+  play.addEventListener('click', function(){ v.muted = false; var p = v.play(); if (p && p.catch) p.catch(function(){}); });
+  v.addEventListener('click', function(){ if (v.paused) v.play(); else v.pause(); });
+  v.addEventListener('play', function(){ play.hidden = true; });
+  v.addEventListener('pause', function(){ if (!v.ended) play.hidden = false; });
+  v.addEventListener('timeupdate', function(){
+    if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%';
+    if (v.currentTime >= CONFIG.revealAt) reveal();
+  });
+  v.addEventListener('ended', function(){
+    reveal();
+    if (CONFIG.redirectOnEnd) window.location.href = CONFIG.checkout;
+  });
+})();
+</script>
+</body>
+</html>
