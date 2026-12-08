@@ -24,11 +24,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 .play i::after{content:"";margin-left:8px;border-left:30px solid #17110a;border-top:19px solid transparent;border-bottom:19px solid transparent}
 .bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12);pointer-events:none}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brass-lo),var(--brass-hi))}
-.reveal{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+#after-video{display:flex;flex-direction:column;align-items:center;gap:28px;width:100%;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}}
-@media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+@media (prefers-reduced-motion:reduce){#after-video{animation:none}}
 .section{width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
 .section.left{align-items:stretch;text-align:left}
+.wait-note{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -52,84 +53,81 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="bar" aria-hidden="true"><i id="bar"></i></div>
   </div>
 
-  <div class="cta-stack">
-    <a class="cta" href="https://pay.kiwify.com.br/QVF2kEO">Quero entrar no Cofre — R$ 97</a>
-    <span class="cta-note">Pagamento único. Acesso imediato por e-mail. 7 dias de garantia.</span>
-  </div>
+  <p class="wait-note" id="wait-note">O restante da página libera depois de você assistir parte do vídeo.</p>
 
-  <div class="alt-buy">
-    <p>Quer tudo de uma vez? O Cofre Completo leva as duas listas — o Cofre dos Fornecedores e o La Fonte Paraguaia, mais o La Fonte Essencial — e o Kit do Primeiro Pedido, por R$ 157, em acesso vitalício.</p>
-    <a class="cta" href="https://pay.kiwify.com.br/IV21xf2">Quero tudo por R$ 157</a>
-  </div>
-
-  <div class="section left">
-    <span class="mono brass-t">O que você recebe</span>
-    <div class="recv">
-      <table>
-        <thead><tr><th>O que entra</th><th>Quanto</th></tr></thead>
-        <tbody>
-          <tr><td>Perfumaria e cosméticos (Brasil)</td><td>cerca de 50</td></tr>
-          <tr><td>Vestuário, calçados e moda íntima</td><td>35</td></tr>
-          <tr><td>Casa, decoração e utilidades</td><td>23</td></tr>
-          <tr><td>Paraguai (lojas, centrais e consultores)</td><td>37</td></tr>
-          <tr><td>Pet</td><td>12</td></tr>
-          <tr><td>Acessórios</td><td>11</td></tr>
-          <tr><td>Bônus: dropshipping</td><td>22</td></tr>
-          <tr><td>Bônus: lojas de Mercado Livre</td><td>26</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="dim">Cada fornecedor vem com o botão de WhatsApp direto no PDF. Você abre, escolhe o nicho, clica e já está na conversa.</p>
-  </div>
-
-  <div class="section left" style="width:100%">
-    <span class="mono brass-t">Como funciona</span>
-    <ol class="steps">
-      <li><span class="n">1</span><h3>Pague e receba o PDF</h3><p>Você paga e recebe o PDF no e-mail, na hora.</p></li>
-      <li><span class="n">2</span><h3>Escolha um nicho</h3><p>Um só, para começar.</p></li>
-      <li><span class="n">3</span><h3>Fale com o fornecedor</h3><p>Clica no WhatsApp do fornecedor e pede o catálogo e a condição de atacado.</p></li>
-    </ol>
-  </div>
-
-  <div class="section">
-    <span class="mono brass-t">Para quem é</span>
-    <div class="for-who">
-      <div>
-        <h3>É para você se</h3>
-        <p class="dim">Quer revender e não sabe onde comprar; já vende e está comprando de revendedor achando que é fábrica; quer falar direto com quem fornece.</p>
-      </div>
-      <div>
-        <h3>Não é para você se</h3>
-        <p class="dim">Espera uma lista que vende sozinha. A lista abre a porta — a conversa com o fornecedor é sua.</p>
-      </div>
-    </div>
-  </div>
-
-  <div class="section">
-    <span class="mono brass-t">Garantia</span>
-    <p class="dim" style="max-width:54ch">7 dias de garantia. Você abre, olha a lista inteira e decide. Se não servir, pede o reembolso dentro da Kiwify e recebe o valor integral de volta, sem precisar explicar o motivo.</p>
-  </div>
-
-  <div class="section left">
-    <span class="mono brass-t">Perguntas frequentes</span>
-    <div class="faq">
-      <details><summary>Preciso de CNPJ?</summary><p>Depende do fornecedor. Boa parte atende pessoa física, outros pedem CNPJ. Quando a informação está confirmada, vem anotada na lista.</p></details>
-      <details><summary>Funciona na minha cidade?</summary><p>Os fornecedores atendem por WhatsApp e enviam por transportadora, então o que importa é o frete, não a sua cidade.</p></details>
-      <details><summary>É mensalidade?</summary><p>Não. R$ 97 uma vez, acesso seu.</p></details>
-      <details><summary>Os contatos são atualizados?</summary><p>A lista é revisada e tem atualizações. Quem quer receber as novas de forma contínua entra na Sala do Cofre, que é à parte.</p></details>
-    </div>
-  </div>
-
-  <div class="reveal" id="reveal" hidden>
+  <div id="after-video" hidden>
     <div class="cta-stack">
       <a class="cta" id="buy" href="https://pay.kiwify.com.br/QVF2kEO">Quero entrar no Cofre — R$ 97</a>
       <span class="cta-note">Pagamento único. Acesso imediato por e-mail. 7 dias de garantia.</span>
     </div>
-  </div>
 
-  <div class="cta-stack">
-    <a class="cta" href="https://pay.kiwify.com.br/QVF2kEO">Quero entrar no Cofre — R$ 97</a>
-    <span class="cta-note">Pagamento único. Acesso imediato por e-mail. 7 dias de garantia.</span>
+    <div class="alt-buy">
+      <p>Quer tudo de uma vez? O Cofre Completo leva as duas listas — o Cofre dos Fornecedores e o La Fonte Paraguaia, mais o La Fonte Essencial — e o Kit do Primeiro Pedido, por R$ 157, em acesso vitalício.</p>
+      <a class="cta" href="https://pay.kiwify.com.br/IV21xf2">Quero tudo por R$ 157</a>
+    </div>
+
+    <div class="section left">
+      <span class="mono brass-t">O que você recebe</span>
+      <div class="recv">
+        <table>
+          <thead><tr><th>O que entra</th><th>Quanto</th></tr></thead>
+          <tbody>
+            <tr><td>Perfumaria e cosméticos (Brasil)</td><td>cerca de 50</td></tr>
+            <tr><td>Vestuário, calçados e moda íntima</td><td>35</td></tr>
+            <tr><td>Casa, decoração e utilidades</td><td>23</td></tr>
+            <tr><td>Paraguai (lojas, centrais e consultores)</td><td>37</td></tr>
+            <tr><td>Pet</td><td>12</td></tr>
+            <tr><td>Acessórios</td><td>11</td></tr>
+            <tr><td>Bônus: dropshipping</td><td>22</td></tr>
+            <tr><td>Bônus: lojas de Mercado Livre</td><td>26</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="dim">Cada fornecedor vem com o botão de WhatsApp direto no PDF. Você abre, escolhe o nicho, clica e já está na conversa.</p>
+    </div>
+
+    <div class="section left" style="width:100%">
+      <span class="mono brass-t">Como funciona</span>
+      <ol class="steps">
+        <li><span class="n">1</span><h3>Pague e receba o PDF</h3><p>Você paga e recebe o PDF no e-mail, na hora.</p></li>
+        <li><span class="n">2</span><h3>Escolha um nicho</h3><p>Um só, para começar.</p></li>
+        <li><span class="n">3</span><h3>Fale com o fornecedor</h3><p>Clica no WhatsApp do fornecedor e pede o catálogo e a condição de atacado.</p></li>
+      </ol>
+    </div>
+
+    <div class="section">
+      <span class="mono brass-t">Para quem é</span>
+      <div class="for-who">
+        <div>
+          <h3>É para você se</h3>
+          <p class="dim">Quer revender e não sabe onde comprar; já vende e está comprando de revendedor achando que é fábrica; quer falar direto com quem fornece.</p>
+        </div>
+        <div>
+          <h3>Não é para você se</h3>
+          <p class="dim">Espera uma lista que vende sozinha. A lista abre a porta — a conversa com o fornecedor é sua.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <span class="mono brass-t">Garantia</span>
+      <p class="dim" style="max-width:54ch">7 dias de garantia. Você abre, olha a lista inteira e decide. Se não servir, pede o reembolso dentro da Kiwify e recebe o valor integral de volta, sem precisar explicar o motivo.</p>
+    </div>
+
+    <div class="section left">
+      <span class="mono brass-t">Perguntas frequentes</span>
+      <div class="faq">
+        <details><summary>Preciso de CNPJ?</summary><p>Depende do fornecedor. Boa parte atende pessoa física, outros pedem CNPJ. Quando a informação está confirmada, vem anotada na lista.</p></details>
+        <details><summary>Funciona na minha cidade?</summary><p>Os fornecedores atendem por WhatsApp e enviam por transportadora, então o que importa é o frete, não a sua cidade.</p></details>
+        <details><summary>É mensalidade?</summary><p>Não. R$ 97 uma vez, acesso seu.</p></details>
+        <details><summary>Os contatos são atualizados?</summary><p>A lista é revisada e tem atualizações. Quem quer receber as novas de forma contínua entra na Sala do Cofre, que é à parte.</p></details>
+      </div>
+    </div>
+
+    <div class="cta-stack">
+      <a class="cta" href="https://pay.kiwify.com.br/QVF2kEO">Quero entrar no Cofre — R$ 97</a>
+      <span class="cta-note">Pagamento único. Acesso imediato por e-mail. 7 dias de garantia.</span>
+    </div>
   </div>
 </main>
 
@@ -142,31 +140,53 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 (function(){
   var CONFIG = {
     checkout: 'https://pay.kiwify.com.br/QVF2kEO',
-    revealAt: 3*60 + 52,
+    revealAt: 3*60 + 52, // liberação na VSL completa (3min52)
     redirectOnEnd: false,
     storageKey: 'cofre_vsl_liberado'
   };
-  var v = document.getElementById('vsl'), play = document.getElementById('play'),
-      bar = document.getElementById('bar'), box = document.getElementById('reveal'), buy = document.getElementById('buy');
+  var v = document.getElementById('vsl');
+  var play = document.getElementById('play');
+  var bar = document.getElementById('bar');
+  var box = document.getElementById('after-video');
+  var wait = document.getElementById('wait-note');
+  var buy = document.getElementById('buy');
+  var unlocked = false;
+  var threshold = CONFIG.revealAt;
   buy.href = CONFIG.checkout;
 
-  function reveal(){
-    if (!box.hidden) return;
+  function unlock(){
+    if (unlocked) return;
+    unlocked = true;
     box.hidden = false;
+    if (wait) wait.hidden = true;
     try { localStorage.setItem(CONFIG.storageKey, '1'); } catch(e){}
   }
-  try { if (localStorage.getItem(CONFIG.storageKey) === '1') reveal(); } catch(e){}
 
-  play.addEventListener('click', function(){ v.muted = false; var p = v.play(); if (p && p.catch) p.catch(function(){}); });
+  function syncThreshold(){
+    if (!v.duration || !isFinite(v.duration)) return;
+    // Se o arquivo for amostra curta (< revealAt), libera depois de ~65% do vídeo.
+    threshold = v.duration < CONFIG.revealAt
+      ? Math.max(8, v.duration * 0.65)
+      : CONFIG.revealAt;
+  }
+
+  try { if (localStorage.getItem(CONFIG.storageKey) === '1') unlock(); } catch(e){}
+
+  v.addEventListener('loadedmetadata', syncThreshold);
+  play.addEventListener('click', function(){
+    v.muted = false;
+    var p = v.play();
+    if (p && p.catch) p.catch(function(){});
+  });
   v.addEventListener('click', function(){ if (v.paused) v.play(); else v.pause(); });
   v.addEventListener('play', function(){ play.hidden = true; });
   v.addEventListener('pause', function(){ if (!v.ended) play.hidden = false; });
   v.addEventListener('timeupdate', function(){
     if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%';
-    if (v.currentTime >= CONFIG.revealAt) reveal();
+    if (v.currentTime >= threshold) unlock();
   });
   v.addEventListener('ended', function(){
-    reveal();
+    unlock();
     if (CONFIG.redirectOnEnd) window.location.href = CONFIG.checkout;
   });
 })();
