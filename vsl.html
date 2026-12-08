@@ -46,10 +46,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <p class="dim" style="max-width:54ch">Mais de 160 fornecedores nacionais e do Paraguai, por nicho, com o WhatsApp de cada um a um clique. Assista abaixo.</p>
 
   <div class="player">
-    <video id="vsl" playsinline preload="metadata" poster="">
+    <video id="vsl" playsinline webkit-playsinline preload="auto" poster="">
       <source src="video/vsl.mp4" type="video/mp4">
     </video>
-    <button class="play" id="play" type="button"><i aria-hidden="true"></i><span class="mono">Clique para assistir com som</span></button>
+    <button class="play" id="play" type="button"><i aria-hidden="true"></i><span class="mono" id="play-label">Toque para ativar o som</span></button>
     <div class="bar" aria-hidden="true"><i id="bar"></i></div>
   </div>
 
@@ -160,16 +160,51 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     try { localStorage.setItem(CONFIG.storageKey, '1'); } catch(e){}
   }
 
+  var label = document.getElementById('play-label');
+
   try { if (localStorage.getItem(CONFIG.storageKey) === '1') unlock(); } catch(e){}
+
+  function showPlay(text){
+    if (label && text) label.textContent = text;
+    play.hidden = false;
+  }
+
+  function startAutoplay(){
+    v.muted = false;
+    var attempt = v.play();
+    if (attempt && attempt.then) {
+      attempt.then(function(){
+        play.hidden = true;
+      }).catch(function(){
+        // Navegadores bloqueiam autoplay com som: inicia mudo e pede toque para ativar áudio.
+        v.muted = true;
+        var muted = v.play();
+        if (muted && muted.catch) muted.catch(function(){});
+        showPlay('Toque para ativar o som');
+      });
+    }
+  }
 
   play.addEventListener('click', function(){
     v.muted = false;
     var p = v.play();
     if (p && p.catch) p.catch(function(){});
+    play.hidden = true;
   });
-  v.addEventListener('click', function(){ if (v.paused) v.play(); else v.pause(); });
-  v.addEventListener('play', function(){ play.hidden = true; });
-  v.addEventListener('pause', function(){ if (!v.ended) play.hidden = false; });
+  v.addEventListener('click', function(){
+    if (v.muted) {
+      v.muted = false;
+      play.hidden = true;
+      return;
+    }
+    if (v.paused) v.play(); else v.pause();
+  });
+  v.addEventListener('play', function(){
+    if (!v.muted) play.hidden = true;
+  });
+  v.addEventListener('pause', function(){
+    if (!v.ended) showPlay('Clique para continuar');
+  });
   v.addEventListener('timeupdate', function(){
     if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%';
   });
@@ -177,6 +212,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     unlock();
     if (CONFIG.redirectOnEnd) window.location.href = CONFIG.checkout;
   });
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    startAutoplay();
+  } else {
+    document.addEventListener('DOMContentLoaded', startAutoplay);
+  }
+  window.addEventListener('load', startAutoplay);
 })();
 </script>
 </body>
