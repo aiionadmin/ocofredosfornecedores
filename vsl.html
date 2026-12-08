@@ -53,7 +53,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="bar" aria-hidden="true"><i id="bar"></i></div>
   </div>
 
-  <p class="wait-note" id="wait-note">O restante da página libera depois de você assistir parte do vídeo.</p>
+  <p class="wait-note" id="wait-note">O restante da página libera quando o vídeo terminar.</p>
 
   <div id="after-video" hidden>
     <div class="cta-stack">
@@ -140,9 +140,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 (function(){
   var CONFIG = {
     checkout: 'https://pay.kiwify.com.br/QVF2kEO',
-    revealAt: 3*60 + 52, // liberação na VSL completa (3min52)
     redirectOnEnd: false,
-    storageKey: 'cofre_vsl_liberado'
+    storageKey: 'cofre_vsl_fim' // só libera ao terminar o vídeo
   };
   var v = document.getElementById('vsl');
   var play = document.getElementById('play');
@@ -151,7 +150,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   var wait = document.getElementById('wait-note');
   var buy = document.getElementById('buy');
   var unlocked = false;
-  var threshold = CONFIG.revealAt;
   buy.href = CONFIG.checkout;
 
   function unlock(){
@@ -162,17 +160,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     try { localStorage.setItem(CONFIG.storageKey, '1'); } catch(e){}
   }
 
-  function syncThreshold(){
-    if (!v.duration || !isFinite(v.duration)) return;
-    // Se o arquivo for amostra curta (< revealAt), libera depois de ~65% do vídeo.
-    threshold = v.duration < CONFIG.revealAt
-      ? Math.max(8, v.duration * 0.65)
-      : CONFIG.revealAt;
-  }
-
   try { if (localStorage.getItem(CONFIG.storageKey) === '1') unlock(); } catch(e){}
 
-  v.addEventListener('loadedmetadata', syncThreshold);
   play.addEventListener('click', function(){
     v.muted = false;
     var p = v.play();
@@ -183,7 +172,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   v.addEventListener('pause', function(){ if (!v.ended) play.hidden = false; });
   v.addEventListener('timeupdate', function(){
     if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%';
-    if (v.currentTime >= threshold) unlock();
   });
   v.addEventListener('ended', function(){
     unlock();
